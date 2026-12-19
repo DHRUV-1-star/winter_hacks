@@ -790,7 +790,6 @@ async def get_analytics_summary() -> Dict[str, Any]:
     """Return aggregated historical and live spatial safety metrics."""
     summary = await db_manager.get_analytics_summary()
     summary["live_people_count"] = yolo_infer.current_people_count
-    summary["live_zones_count"] = len(yolo_infer.get_zones_summary())
     return summary
 
 
