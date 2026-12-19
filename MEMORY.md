@@ -469,3 +469,8 @@
 ## Scope Simplification (Section 2 Removal)
 - Permanently removed TensorRT export (`/api/settings/export_tensorrt`), hardware profile/FP16 tuning (`/api/settings/hardware*`, `/api/settings/fp16`), polygonal zones/dwell/calibration (`cms/analytics/zone_tracker.py`, `/api/zones*`, `/api/analytics/zones`), multi-camera grid (`templates/cameras.html`, `/cameras`, `/api/cameras`), and JWT RBAC auth (`cms/auth/jwt_auth.py`, `/api/auth/*`).
 - Kept core features intact: `/`, `/video_studio`, `/live_preview`, `/analytics`, YOLO26m person detection, thermal heatmaps, sustained overcrowding alerts, WebSocket/SSE telemetry, and CSV export (`incidents`, `trends`).
+
+## AWS Integration (`aws_integration.py`)
+- Added `aws_integration.py` with fail-safe Amazon S3 (`upload_snapshot`, `upload_video`), Amazon SNS (`send_alert`), and Amazon Bedrock (`summarise_incident`) helpers.
+- Wired non-blocking S3 snapshot upload and SNS alert dispatch into `handle_incident_alert()` in `app.py`, plus `GET /api/aws/status` and `POST /api/aws/summary` endpoints.
+- Added `boto3>=1.35.0` to `pyproject.toml` and `requirements.txt`.

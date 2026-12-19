@@ -438,7 +438,7 @@ class YOLOInference:
                 frame,
                 conf=conf,
                 imgsz=self.inference_imgsz,
-                half=use_half,
+                quantize="fp16" if use_half else None,
                 verbose=False,
             )
         self.detection_latency_ms = (time.perf_counter() - t_start) * 1000.0
@@ -527,7 +527,7 @@ class YOLOInference:
                         tracker="bytetrack.yaml",
                         conf=0.35,
                         imgsz=self.inference_imgsz,
-                        half=use_half,
+                        quantize="fp16" if use_half else None,
                         verbose=False,
                     )
                 for res in track_results:
@@ -557,7 +557,7 @@ class YOLOInference:
                         frame,
                         conf=0.35,
                         imgsz=self.inference_imgsz,
-                        half=use_half,
+                        quantize="fp16" if use_half else None,
                         verbose=False,
                     )
                 for b in res[0].boxes.data.cpu().numpy():

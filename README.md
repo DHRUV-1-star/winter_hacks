@@ -38,6 +38,7 @@ The Crowd Management System (CMS) monitors crowd density in public spaces and ev
 ## Tech Stack
 
 - **Backend:** FastAPI, Uvicorn, Pydantic, Jinja2, `aiosqlite` (SQLite)
+- **Cloud (Optional AWS):** `boto3` (Amazon S3 snapshot/video storage, Amazon SNS alerts, Amazon Bedrock incident summaries)
 - **AI & Computer Vision:** PyTorch (CUDA 12.4), Ultralytics (`>=8.4.0`, YOLO26m + ByteTrack), OpenCV, NumPy
 - **Video Transcoding:** `imageio-ffmpeg` (`libx264`, `yuv420p`, `+faststart`)
 - **Frontend:** HTML5, Bootstrap 5.3.3, Chart.js 4.4.2, Web Audio API, WebSockets / SSE
@@ -129,6 +130,8 @@ uv run python evaluate_crowd_metrics.py --baseline yolo26m.pt --model runs/detec
 | `/api/settings/threshold` | `POST` | Update live crowd capacity threshold |
 | `/api/settings/imgsz` | `POST` | Switch inference resolution (`640` or `1024`) |
 | `/api/settings/webhook` | `POST` | Configure external incident webhook URL (SSRF-validated) |
+| `/api/aws/status` | `GET` | Check active AWS integration status (`s3`, `sns`, `bedrock`) |
+| `/api/aws/summary` | `POST` | Generate plain-language incident summary via Amazon Bedrock |
 | `/ws/events` | `WebSocket` | Real-time telemetry and alert push |
 | `/api/events/stream` | `GET` | Server-Sent Events (SSE) fallback stream |
 

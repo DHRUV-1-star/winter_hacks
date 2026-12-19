@@ -34,6 +34,7 @@ from fastapi.templating import Jinja2Templates
 from pydantic import BaseModel, Field
 
 from yolo_inference import SNAPSHOT_FOLDER, YOLOInference
+from aws_integration import aws_status, send_alert, summarise_incident, upload_snapshot
 from cms.data.database import db_manager
 from cms.api.websocket_hub import ws_hub
 
@@ -292,6 +293,36 @@ def handle_incident_alert(incident: Dict[str, Any]) -> None:
         )
         thread.start()
 
+    # Non-blocking AWS S3 snapshot upload + SNS alert dispatch (no-op if unconfigured)
+    def _dispatch_aws():
+        s3_url = None
+        snap_path = incident_record.get("snapshot_path")
+        if not snap_path and incident_record.get("snapshot_filename"):
+            snap_path = os.path.join(SNAPSHOT_FOLDER, incident_record["snapshot_filename"])
+        if snap_path:
+            s3_url = upload_snapshot(snap_path)
+            if s3_url:
+                with incidents_lock:
+                    incident_record["s3_url"] = s3_url
+
+        event_type = incident_record.get("event_type", "overcrowding")
+        zone_name = incident_record.get("zone_name", "General Area")
+        count = incident_record.get("people_count", "--")
+        thresh = incident_record.get("threshold", "--")
+        subject = f"CMS Alert: {event_type} in {zone_name}"
+        msg_lines = [
+            f"Incident ID: {incident_record.get('id', '')}",
+            f"Event: {event_type}",
+            f"Zone: {zone_name}",
+            f"People Count: {count} (Threshold: {thresh})",
+            f"Timestamp: {incident_record.get('timestamp', '')}",
+        ]
+        if s3_url:
+            msg_lines.append(f"Snapshot S3 URL (24h): {s3_url}")
+        send_alert(subject, "\n".join(msg_lines))
+
+    threading.Thread(target=_dispatch_aws, daemon=True).start()
+
 
 # Register callbacks with inference engine
 yolo_infer.register_alert_callback(handle_incident_alert)
@@ -544,6 +575,25 @@ def update_imgsz(req: ImgszUpdateRequest) -> Dict[str, Any]:
     return {"status": "success", "inference_imgsz": yolo_infer.inference_imgsz}
 
 
+@app.get("/api/aws/status")
+def get_aws_status() -> Dict[str, Any]:
+    """Return active AWS service connectivity status (S3, SNS, Bedrock)."""
+    return aws_status()
+
+
+@app.post("/api/aws/summary")
+def generate_aws_summary() -> Dict[str, Any]:
+    """Generate an AI incident summary from recent alerts via Amazon Bedrock."""
+    with incidents_lock:
+        recent = list(security_incidents[:10])
+    if not recent:
+        return {"status": "empty", "summary": None, "message": "No recent incidents to summarize"}
+    summary = summarise_incident(recent)
+    if summary is None:
+        return {"status": "unconfigured", "summary": None, "message": "Amazon Bedrock is not configured"}
+    return {"status": "success", "summary": summary}
+
+
 @app.get("/api/incidents")
 async def list_incidents() -> Dict[str, Any]:
     """List recent security incidents from database and active memory."""
@@ -790,6 +840,7 @@ async def get_analytics_summary() -> Dict[str, Any]:
     """Return aggregated historical and live spatial safety metrics."""
     summary = await db_manager.get_analytics_summary()
     summary["live_people_count"] = yolo_infer.current_people_count
+    summary["live_zones_count"] = len(yolo_infer.get_zones_summary())
     return summary
 
 
