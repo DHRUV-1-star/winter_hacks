@@ -1,0 +1,2072 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Live Camera Surveillance | Crowd Management System</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet">
+
+  <style>
+    /* ==========================================================================
+       Neo-Brutalism UI Design Tokens
+       Reference: https://neo-brutalism-ui-library.vercel.app/overview
+       ========================================================================== */
+    :root {
+      --neo-bg: #FAF7F2;
+      --neo-surface: #FFFFFF;
+      --neo-black: #000000;
+      --neo-yellow: #FFE500;
+      --neo-cyan: #A6FAFF;
+      --neo-lime: #B8FF9F;
+      --neo-pink: #FFA6F6;
+      --neo-orange: #FFC29F;
+      --neo-red: #FF9F9F;
+      --neo-shadow: 4px 4px 0px #000000;
+      --neo-shadow-lg: 6px 6px 0px #000000;
+      --neo-shadow-xl: 8px 8px 0px #000000;
+      --font-display: 'Space Grotesk', -apple-system, sans-serif;
+      --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, Consolas, monospace;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--neo-bg);
+      font-family: var(--font-sans);
+      color: var(--neo-black);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      overflow-y: auto;
+      background-image: radial-gradient(var(--neo-black) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+
+    .font-mono { font-family: var(--font-mono); }
+    .font-display { font-family: var(--font-display); }
+
+    /* getlayers.ai Fluid Follower Cursor */
+    @media (pointer: fine) {
+      .layers-cursor-dot {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 8px;
+        height: 8px;
+        background-color: var(--neo-black);
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 99999;
+        transform: translate(-50%, -50%);
+      }
+      .layers-cursor-follower {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 36px;
+        height: 36px;
+        border: 2px solid var(--neo-black);
+        background: rgba(255, 229, 0, 0.4);
+        border-radius: 50%;
+        box-shadow: 2px 2px 0px var(--neo-black);
+        pointer-events: none;
+        z-index: 99998;
+        transform: translate(-50%, -50%);
+        transition: width 0.25s ease, height 0.25s ease;
+      }
+      .layers-cursor-follower.hovering {
+        width: 60px;
+        height: 60px;
+        background: rgba(166, 250, 255, 0.55);
+        border-color: var(--neo-black);
+        box-shadow: 4px 4px 0px var(--neo-black);
+      }
+    }
+    @media (pointer: coarse) {
+      .layers-cursor-dot, .layers-cursor-follower { display: none !important; }
+    }
+
+    /* Neo-Brutalism Button System with Tactile Feedback */
+    .btn-neo, .btn-liquid-metal, .toggle-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      padding: 0.55rem 1.25rem;
+      border: 2px solid var(--neo-black);
+      border-radius: 8px;
+      background: var(--neo-surface);
+      color: var(--neo-black);
+      font-weight: 700;
+      font-size: 0.88rem;
+      font-family: var(--font-sans);
+      text-decoration: none;
+      box-shadow: 3px 3px 0px var(--neo-black);
+      cursor: pointer;
+      overflow: hidden;
+      transition: transform 0.12s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.12s cubic-bezier(0.2, 0, 0, 1), background-color 0.15s ease;
+      user-select: none;
+      white-space: nowrap;
+    }
+    .btn-neo:hover, .btn-liquid-metal:hover, .toggle-btn:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0px var(--neo-black);
+      color: var(--neo-black);
+    }
+    .btn-neo:active, .btn-liquid-metal:active, .toggle-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 0px 0px 0px var(--neo-black);
+    }
+
+    /* Active Variants */
+    .toggle-btn.btn-active-red {
+      background: var(--neo-red) !important;
+      color: var(--neo-black) !important;
+      border-color: var(--neo-black) !important;
+    }
+    .toggle-btn.btn-active-cyan {
+      background: var(--neo-cyan) !important;
+      color: var(--neo-black) !important;
+      border-color: var(--neo-black) !important;
+    }
+    .toggle-btn.btn-active-yellow {
+      background: var(--neo-yellow) !important;
+      color: var(--neo-black) !important;
+      border-color: var(--neo-black) !important;
+    }
+    .toggle-btn.btn-active-green {
+      background: var(--neo-green) !important;
+      color: var(--neo-black) !important;
+      border-color: var(--neo-black) !important;
+    }
+    .btn-neo-green {
+      background: var(--neo-green) !important;
+    }
+    .btn-neo-cyan {
+      background: var(--neo-cyan) !important;
+    }
+
+    /* Sector Calibration Canvas & Toolbar */
+    .calibration-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 50;
+      cursor: crosshair;
+    }
+    .calibration-toolbar {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      background: var(--neo-surface);
+      border: 2px solid var(--neo-black);
+      box-shadow: 4px 4px 0px var(--neo-black);
+      padding: 0.6rem 1rem;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      z-index: 60;
+      gap: 0.5rem;
+    }
+
+    /* Neo-Brutalism Toast Notification */
+    .neo-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      background: var(--neo-yellow);
+      color: var(--neo-black);
+      border: 2px solid var(--neo-black);
+      box-shadow: 4px 4px 0px var(--neo-black);
+      padding: 0.75rem 1.25rem;
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 0.88rem;
+      z-index: 100000;
+      border-radius: 8px;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    /* Kit Langton Rolling Number Reels */
+    .rolling-number-wrap {
+      display: inline-flex;
+      align-items: flex-start;
+      overflow: hidden;
+      height: 1.25em;
+      line-height: 1.25em;
+      vertical-align: -0.15em;
+      font-variant-numeric: tabular-nums;
+      font-family: var(--font-mono);
+      font-weight: 800;
+      color: var(--neo-black);
+    }
+    .rolling-digit-reel {
+      display: inline-flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      height: 12.5em;
+      transition: transform 1.2s cubic-bezier(0.16, 1, 0.3, 1);
+      will-change: transform;
+    }
+    .rolling-digit {
+      height: 1.25em;
+      line-height: 1.25em;
+      text-align: center;
+      flex-shrink: 0;
+      display: block;
+    }
+    .rolling-char {
+      height: 1.25em;
+      line-height: 1.25em;
+      text-align: center;
+      flex-shrink: 0;
+      display: block;
+      padding: 0 0.04em;
+    }
+
+    /* Top Command Navigation */
+    .command-nav {
+      background: var(--neo-surface);
+      border-bottom: 4px solid var(--neo-black);
+      padding: 0.85rem 1.5rem;
+      flex-shrink: 0;
+    }
+    .brand-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+      color: var(--neo-black);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      text-decoration: none;
+    }
+    .brand-badge {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 0.25rem 0.6rem;
+      border-radius: 6px;
+      background: var(--neo-lime);
+      color: var(--neo-black);
+      border: 2px solid var(--neo-black);
+      box-shadow: 2px 2px 0px var(--neo-black);
+      text-transform: uppercase;
+    }
+    .nav-links {
+      display: flex;
+      gap: 0.65rem;
+      align-items: center;
+    }
+    .nav-btn {
+      color: var(--neo-black);
+      text-decoration: none;
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 0.45rem 0.85rem;
+      border: 2px solid transparent;
+      border-radius: 6px;
+      transition: all 0.15s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .nav-btn:hover {
+      background: var(--neo-yellow);
+      border-color: var(--neo-black);
+      box-shadow: 2px 2px 0px var(--neo-black);
+      transform: translate(-1px, -1px);
+      color: var(--neo-black);
+    }
+    .nav-btn.active {
+      color: var(--neo-black);
+      background: var(--neo-yellow);
+      border: 2px solid var(--neo-black);
+      box-shadow: 2px 2px 0px var(--neo-black);
+    }
+
+    /* Main Container */
+    .live-container {
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.5rem 1.5rem 3rem 1.5rem;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+    }
+
+    /* Top Page Header */
+    .cctv-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      padding-bottom: 0.85rem;
+      border-bottom: 3px solid var(--neo-black);
+    }
+    .page-title {
+      font-family: var(--font-display);
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--neo-black);
+      margin: 0;
+      letter-spacing: -0.02em;
+    }
+
+    /* Pulse Dot */
+    .pulse-dot-green {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--neo-black);
+      display: inline-block;
+      animation: greenPulse 1.8s infinite ease-in-out;
+    }
+    @keyframes greenPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.3); opacity: 0.4; }
+    }
+
+    /* 4-Card Telemetry Stats Bar */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+    }
+    @media (max-width: 992px) {
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 576px) {
+      .stats-grid { grid-template-columns: 1fr; }
+    }
+
+    .telemetry-card {
+      background: var(--neo-surface);
+      border: 3px solid var(--neo-black);
+      border-radius: 12px;
+      padding: 1rem 1.25rem;
+      box-shadow: var(--neo-shadow-lg);
+      position: relative;
+      overflow: hidden;
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .telemetry-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: var(--neo-shadow-xl);
+    }
+
+    .telemetry-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.5rem;
+    }
+    .telemetry-label {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 800;
+      color: var(--neo-black);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .telemetry-value-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 0.4rem;
+    }
+    .telemetry-number {
+      font-size: 2.2rem;
+      font-weight: 800;
+      color: var(--neo-black);
+      line-height: 1.1;
+      font-family: var(--font-mono);
+    }
+    .telemetry-subtext {
+      font-size: 0.76rem;
+      color: #555555;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      margin-top: 0.3rem;
+    }
+
+    /* Density Badges */
+    .density-pill {
+      font-family: var(--font-mono);
+      font-size: 0.85rem;
+      font-weight: 800;
+      padding: 0.25rem 0.75rem;
+      border-radius: 6px;
+      display: inline-block;
+      text-transform: uppercase;
+      border: 2px solid var(--neo-black);
+      box-shadow: 2px 2px 0px var(--neo-black);
+    }
+    .density-low { background: var(--neo-lime); color: var(--neo-black); }
+    .density-medium { background: var(--neo-cyan); color: var(--neo-black); }
+    .density-high { background: var(--neo-yellow); color: var(--neo-black); }
+    .density-critical {
+      background: var(--neo-red);
+      color: var(--neo-black);
+      animation: alertPulse 1.4s infinite;
+    }
+
+    @keyframes alertPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.05); }
+    }
+
+    /* Security Alert Banner */
+    .alert-banner {
+      background: var(--neo-red);
+      border: 3px solid var(--neo-black);
+      border-radius: 10px;
+      padding: 1rem 1.35rem;
+      box-shadow: var(--neo-shadow-lg);
+      color: var(--neo-black);
+    }
+
+    /* Stream Card & Viewport */
+    .stream-card {
+      background: var(--neo-surface);
+      border: 3px solid var(--neo-black);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: var(--neo-shadow-xl);
+      position: relative;
+    }
+    .stream-card.alert-active {
+      border-color: var(--neo-black) !important;
+      box-shadow: 10px 10px 0px var(--neo-red) !important;
+    }
+    .stream-topbar {
+      background: var(--neo-yellow);
+      border-bottom: 3px solid var(--neo-black);
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+    .stream-viewport {
+      position: relative;
+      background: #000000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: default;
+      overflow: hidden;
+      aspect-ratio: 16 / 9;
+      max-height: 64vh;
+      width: 100%;
+      margin: 0 auto;
+    }
+    .stream-viewport img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    /* Tactical Command Bar */
+    .command-bar {
+      background: var(--neo-surface);
+      border: 3px solid var(--neo-black);
+      border-radius: 12px;
+      padding: 0.95rem 1.35rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      box-shadow: var(--neo-shadow-lg);
+    }
+    .command-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    /* Custom Range Slider */
+    .threshold-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      background: var(--neo-bg);
+      border: 2px solid var(--neo-black);
+      padding: 0.4rem 0.9rem;
+      border-radius: 8px;
+      box-shadow: 2px 2px 0px var(--neo-black);
+      font-weight: 700;
+    }
+    .custom-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 110px;
+      height: 8px;
+      border-radius: 4px;
+      border: 2px solid var(--neo-black);
+      background: var(--neo-surface);
+      outline: none;
+      cursor: pointer;
+    }
+    .custom-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: var(--neo-yellow);
+      border: 2px solid var(--neo-black);
+      box-shadow: 2px 2px 0px var(--neo-black);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    .custom-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Info Accordion */
+    .info-panel {
+      background: var(--neo-surface);
+      border: 3px solid var(--neo-black);
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: var(--neo-shadow-lg);
+    }
+    .info-header {
+      padding: 1rem 1.5rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--neo-surface);
+      font-weight: 800;
+      font-size: 0.95rem;
+      border: none;
+      width: 100%;
+      color: var(--neo-black);
+      user-select: none;
+    }
+    .info-header:hover {
+      background: var(--neo-bg);
+    }
+    .info-content {
+      padding: 0;
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease, padding 0.3s ease;
+      background: var(--neo-bg);
+      border-top: 3px solid var(--neo-black);
+    }
+    .info-panel.expanded .info-content {
+      max-height: 300px;
+      padding: 1.25rem 1.5rem;
+    }
+    .info-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 2rem;
+    }
+    @media (max-width: 768px) {
+      .info-grid { grid-template-columns: 1fr; gap: 1rem; }
+    }
+    .info-section h6 {
+      font-size: 0.95rem;
+      font-weight: 800;
+      margin-bottom: 0.65rem;
+      display: flex;
+      align-items: center;
+      color: var(--neo-black);
+      font-family: var(--font-display);
+    }
+    .info-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .info-list li {
+      padding: 0.3rem 0;
+      display: flex;
+      align-items: center;
+      font-size: 0.88rem;
+      line-height: 1.4;
+      color: #333333;
+      font-weight: 500;
+    }
+    .info-list i {
+      margin-right: 0.65rem;
+      width: 16px;
+      color: var(--neo-black);
+    }
+    .expand-icon {
+      transition: transform 0.3s ease;
+      font-size: 1.2rem;
+      color: var(--neo-black);
+    }
+    .info-panel.expanded .expand-icon {
+      transform: rotate(180deg);
+    }
+
+    /* Modal Styles */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 9999;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0, 0, 0, 0.6);
+    }
+    .modal-content {
+      background: var(--neo-surface);
+      color: var(--neo-black);
+      border: 3px solid var(--neo-black);
+      margin: 4% auto;
+      padding: 1.5rem;
+      border-radius: 12px;
+      width: 90%;
+      max-width: 620px;
+      max-height: 90vh;
+      position: relative;
+      box-shadow: var(--neo-shadow-xl);
+      overflow-y: auto;
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      padding-bottom: 0.75rem;
+      border-bottom: 2px solid var(--neo-black);
+    }
+    .modal-title {
+      font-family: var(--font-display);
+      font-size: 1.2rem;
+      font-weight: 800;
+      color: var(--neo-black);
+      margin: 0;
+    }
+    .close {
+      background: var(--neo-red);
+      color: var(--neo-black);
+      border: 2px solid var(--neo-black);
+      border-radius: 6px;
+      width: 32px;
+      height: 32px;
+      font-size: 1.2rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 2px 2px 0px var(--neo-black);
+      transition: all 0.15s ease;
+    }
+    .close:hover {
+      transform: translate(-1px, -1px);
+      box-shadow: 3px 3px 0px var(--neo-black);
+    }
+    .modal-content img {
+      width: 100%;
+      border-radius: 8px;
+      border: 2px solid var(--neo-black);
+    }
+
+    /* Incident Drawer */
+    .incident-drawer {
+      position: fixed;
+      top: 0;
+      right: -460px;
+      width: 440px;
+      height: 100vh;
+      background: var(--neo-surface);
+      border-left: 4px solid var(--neo-black);
+      box-shadow: -8px 0px 0px var(--neo-black);
+      z-index: 10000;
+      transition: right 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      display: flex;
+      flex-direction: column;
+    }
+    .incident-drawer.open {
+      right: 0;
+    }
+    .incident-drawer-header {
+      padding: 1.25rem;
+      background: var(--neo-yellow);
+      border-bottom: 3px solid var(--neo-black);
+      color: var(--neo-black);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .incident-drawer-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.25rem;
+      background: var(--neo-bg);
+    }
+    .incident-card {
+      background: var(--neo-surface);
+      border-radius: 8px;
+      border: 2px solid var(--neo-black);
+      color: var(--neo-black);
+      padding: 1rem;
+      margin-bottom: 1rem;
+      box-shadow: 3px 3px 0px var(--neo-black);
+    }
+    .incident-card.unack {
+      border-left: 6px solid var(--neo-red);
+    }
+    .incident-card.ack {
+      border-left: 6px solid var(--neo-lime);
+      opacity: 0.9;
+    }
+    .incident-thumb {
+      width: 100%;
+      height: 140px;
+      object-fit: cover;
+      border-radius: 6px;
+      margin-top: 0.5rem;
+      border: 2px solid var(--neo-black);
+      cursor: pointer;
+    }
+    .drawer-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 9999;
+    }
+    .drawer-backdrop.active {
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <!-- getlayers.ai Fluid Follower Cursor Elements -->
+  <div class="layers-cursor-dot" id="cursorDot"></div>
+  <div class="layers-cursor-follower" id="cursorFollower"></div>
+
+  <!-- Top Tactical Navigation -->
+  <nav class="command-nav">
+    <div class="d-flex justify-content-between align-items-center">
+      <div class="d-flex align-items-center gap-3">
+        <a href="/" class="brand-title">
+          <i class="bi bi-shield-shaded"></i>
+          <span>CrowdPulse CMS</span>
+        </a>
+        <span class="brand-badge">Surveillance Core</span>
+      </div>
+
+      <div class="nav-links">
+        <a href="/live_preview" class="nav-btn active">
+          <i class="bi bi-camera-video"></i>
+          <span>Live Surveillance</span>
+        </a>
+        <a href="/video_studio" class="nav-btn">
+          <i class="bi bi-film"></i>
+          <span>Video Studio</span>
+        </a>
+        <a href="/analytics" class="nav-btn">
+          <i class="bi bi-graph-up-arrow"></i>
+          <span>Analytics SOC</span>
+        </a>
+        <a href="/" class="nav-btn">
+          <i class="bi bi-grid-1x2"></i>
+          <span>Overview</span>
+        </a>
+        <a href="/docs" target="_blank" class="nav-btn">
+          <i class="bi bi-code-slash"></i>
+          <span>API Docs</span>
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <div class="live-container">
+    <!-- CCTV Tactical Header -->
+    <div class="cctv-header">
+      <div>
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <span class="badge border-2 border-black font-mono fw-bold" style="background: var(--neo-yellow); color: #000; font-size: 0.72rem; border-radius: 4px; box-shadow: 2px 2px 0px #000;">CCTV SECTOR 01</span>
+          <span class="badge border-2 border-black font-mono fw-bold d-inline-flex align-items-center gap-1" style="background: var(--neo-lime); color: #000; font-size: 0.72rem; border-radius: 4px; box-shadow: 2px 2px 0px #000;">
+            <span class="pulse-dot-green"></span> REC 25 FPS
+          </span>
+        </div>
+        <h1 class="page-title">Live Camera Surveillance Console</h1>
+      </div>
+      <div class="d-flex align-items-center gap-2">
+        <span class="badge border-2 border-black font-mono small py-1 px-2 fw-bold" style="background: var(--neo-cyan); color: #000; border-radius: 6px; box-shadow: 2px 2px 0px #000;">
+          MODEL: YOLO26M (CUDA:0)
+        </span>
+      </div>
+    </div>
+
+    <!-- 4-Card Telemetry Stats Bar with Kit Langton Rolling Numbers -->
+    <div class="stats-grid">
+      <!-- Card 1: People Count -->
+      <div class="telemetry-card">
+        <div class="telemetry-card-header">
+          <span class="telemetry-label">PEOPLE DETECTED</span>
+          <i class="bi bi-people-fill fs-5"></i>
+        </div>
+        <div class="telemetry-value-wrap">
+          <span class="telemetry-number">
+            <span class="rolling-number-wrap" id="peopleCount"></span>
+          </span>
+        </div>
+        <div class="telemetry-subtext">
+          Safety Limit: <span id="statThresholdSub" class="fw-bold" style="color: var(--neo-black);">15</span> max
+        </div>
+      </div>
+
+      <!-- Card 2: Crowd Density -->
+      <div class="telemetry-card">
+        <div class="telemetry-card-header">
+          <span class="telemetry-label">CROWD DENSITY</span>
+          <i class="bi bi-soundwave fs-5"></i>
+        </div>
+        <div class="telemetry-value-wrap mt-1">
+          <span id="densityLevel" class="density-pill density-medium">Medium</span>
+        </div>
+        <div class="telemetry-subtext">
+          Gaussian Thermal Diffusion
+        </div>
+      </div>
+
+      <!-- Card 3: Security Status -->
+      <div class="telemetry-card">
+        <div class="telemetry-card-header">
+          <span class="telemetry-label">SECURITY PROTOCOL</span>
+          <i class="bi bi-shield-check fs-5" id="statusShieldIcon"></i>
+        </div>
+        <div class="telemetry-value-wrap mt-1">
+          <span id="alertStatus" class="font-mono fw-bold" style="font-size: 1.25rem;">Safe</span>
+        </div>
+        <div class="telemetry-subtext">
+          Sustained Window: 3.0s
+        </div>
+      </div>
+
+      <!-- Card 4: Uptime -->
+      <div class="telemetry-card">
+        <div class="telemetry-card-header">
+          <span class="telemetry-label">SURVEILLANCE UPTIME</span>
+          <i class="bi bi-stopwatch fs-5"></i>
+        </div>
+        <div class="telemetry-value-wrap mt-1">
+          <span id="uptime" class="font-mono fw-bold" style="font-size: 1.35rem;">00:00</span>
+        </div>
+        <div class="telemetry-subtext">
+          Continuous Edge Pipeline
+        </div>
+      </div>
+    </div>
+
+    <!-- Sustained Overcrowding Alert Glass Banner -->
+    <div id="securityAlertBanner" class="alert-banner d-none">
+      <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+        <div class="d-flex align-items-center gap-3">
+          <i class="bi bi-exclamation-triangle-fill fs-2"></i>
+          <div>
+            <strong class="text-uppercase tracking-wider d-block font-display" style="font-size: 1.05rem;">Sustained Overcrowding Breach</strong>
+            <span class="small font-mono fw-semibold">
+              Headcount (<strong id="alertCountBadge">0</strong>) has exceeded safety threshold (<strong id="alertThresholdBadge">15</strong>) for over 3 continuous seconds.
+            </span>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn-neo btn-neo-white py-1 px-3" onclick="toggleSirenMute()" style="font-size: 0.85rem;">
+            <i class="bi bi-volume-up-fill" id="bannerSirenIcon"></i> <span id="bannerSirenText">Mute Siren</span>
+          </button>
+          <button class="btn-neo btn-neo-yellow py-1 px-3" onclick="openIncidentDrawer()" style="font-size: 0.85rem;">
+            <i class="bi bi-shield-exclamation me-1"></i>Review Incidents
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Stream Card Container (16:9 Flush Fit) -->
+    <div class="stream-card" id="streamCardWrapper">
+      <div class="stream-topbar">
+        <div class="d-flex align-items-center gap-2">
+          <span class="pulse-dot-green"></span>
+          <span class="font-mono text-black fw-bold small">FEED // CAM-01: PEDESTRIAN CONCOURSE</span>
+          <span class="badge border-2 border-black font-mono" id="hudBadge" style="background: var(--neo-surface); color: #000; font-size: 0.72rem; box-shadow: 1px 1px 0px #000;">1280x720 · 25 FPS · 640px INF</span>
+        </div>
+        <div class="d-flex align-items-center gap-3 font-mono small text-black fw-bold">
+          <span class="d-none d-md-inline"><i class="bi bi-bounding-box me-1"></i>ByteTrack Persist</span>
+          <span><i class="bi bi-broadcast me-1"></i>Live Surveillance</span>
+        </div>
+      </div>
+
+      <div class="stream-viewport" id="mainFeed">
+        <!-- Interactive Sector Calibration Canvas Overlay -->
+        <div id="calibrationBar" class="calibration-toolbar" style="display: none;">
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge border-2 border-black font-mono fw-bold" style="background: var(--neo-yellow); color: #000; box-shadow: 2px 2px 0px #000;">CALIBRATION ACTIVE</span>
+            <span class="small font-mono fw-bold text-black d-none d-md-inline">Drag circular neon handles on zone corners to calibrate boundaries.</span>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <button class="btn-neo btn-neo-green py-1 px-3" onclick="saveCalibration()" style="font-size: 0.82rem; background: var(--neo-green);">
+              <i class="bi bi-check2-circle me-1"></i>Save Positions
+            </button>
+            <button class="btn-neo py-1 px-3" onclick="exitCalibration()" style="font-size: 0.82rem; background: #fff;">
+              <i class="bi bi-x-circle me-1"></i>Exit
+            </button>
+          </div>
+        </div>
+        <canvas id="calibrationCanvas" class="calibration-canvas" style="display: none;"></canvas>
+        <img src="{{ url_for('video_feed') }}" alt="Live Surveillance Feed" id="mainImage" />
+      </div>
+    </div>
+
+    <!-- Tactical Command Bar -->
+    <div class="command-bar">
+      <!-- Cluster 1: Vision Overlays -->
+      <div class="command-cluster">
+        <button class="toggle-btn" id="heatmapBtn" onclick="toggleHeatmap()">
+          <i class="bi bi-thermometer-half"></i><span id="heatmapBtnText">Heat Map</span>
+        </button>
+
+        <button class="toggle-btn" id="resBtn" onclick="toggleResolution()" title="Toggle YOLO26 crowd inference image resolution">
+          <i class="bi bi-aspect-ratio"></i><span id="resText">Inference: 640px (Turbo)</span>
+        </button>
+      </div>
+
+      <!-- Cluster 2: Alert Limit Slider -->
+      <div class="command-cluster">
+        <div class="threshold-pill">
+          <span class="small font-mono fw-bold">LIMIT:</span>
+          <input type="range" class="custom-slider" id="thresholdRange" min="5" max="60" value="15" oninput="onThresholdInput(this.value)" onchange="onThresholdChange(this.value)">
+          <span class="badge border-2 border-black font-mono fw-bold" id="thresholdVal" style="background: var(--neo-yellow); color: #000; box-shadow: 2px 2px 0px #000;">15</span>
+        </div>
+
+        <button class="toggle-btn" id="sirenBtn" onclick="toggleSirenMute()">
+          <i class="bi bi-volume-up-fill" id="sirenIcon"></i><span id="sirenBtnText">Siren On</span>
+        </button>
+      </div>
+
+      <!-- Cluster 3: Audit & Navigation -->
+      <div class="command-cluster">
+        <button class="toggle-btn" onclick="openSimulateModal()" title="Simulate real-time safety incident drill">
+          <i class="bi bi-broadcast"></i><span>Simulate Drill</span>
+        </button>
+
+        <button class="toggle-btn" onclick="openIncidentDrawer()">
+          <i class="bi bi-shield-exclamation"></i>Incidents <span id="incidentBadge" class="badge border-2 border-black ms-1" style="background: var(--neo-pink); color: #000; box-shadow: 1px 1px 0px #000;">0</span>
+        </button>
+
+        <button class="toggle-btn" onclick="openWebhookModal()">
+          <i class="bi bi-broadcast"></i>Webhook
+        </button>
+
+        <button class="toggle-btn" onclick="window.location.href='/analytics'">
+          <i class="bi bi-graph-up"></i>Analytics
+        </button>
+
+        <button class="toggle-btn" onclick="window.location.href='/'">
+          <i class="bi bi-house"></i>Dashboard
+        </button>
+      </div>
+    </div>
+
+    <!-- Collapsible Tactical Info Accordion -->
+    <div class="info-panel" id="infoPanel">
+      <div class="info-header" onclick="toggleInfoPanel()">
+        <span><i class="bi bi-info-circle me-2"></i>Surveillance Operation Protocols & System Diagnostics</span>
+        <i class="bi bi-chevron-down expand-icon"></i>
+      </div>
+      <div class="info-content">
+        <div class="info-grid">
+          <div class="info-section">
+            <h6><i class="bi bi-mouse me-2"></i>Operator Instructions</h6>
+            <ul class="info-list">
+              <li><i class="bi bi-cursor"></i>Click anywhere on the live video to magnify that coordinate grid cell.</li>
+              <li><i class="bi bi-eye"></i>Green bounding boxes track detected persons with collision-free confidence badges.</li>
+              <li><i class="bi bi-thermometer"></i>Toggle the Thermal Heat Map button for Gaussian density cluster overlays.</li>
+              <li><i class="bi bi-sliders"></i>Adjust the Limit slider to reconfigure the sustained alert headcount threshold.</li>
+            </ul>
+          </div>
+          <div class="info-section">
+            <h6><i class="bi bi-cpu me-2"></i>System Diagnostics</h6>
+            <ul class="info-list">
+              <li><i class="bi bi-check-circle"></i>Model: Ultralytics YOLO26m (Small-Target Aware Transfer Architecture)</li>
+              <li><i class="bi bi-camera-video"></i>Stream: 25 FPS Progressive MJPEG at native 1280x720 CCTV resolution</li>
+              <li><i class="bi bi-shield-check"></i>Alert Engine: Sustained 3.0s window with 30s alert fatigue cooldown</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Webhook Configuration Modal -->
+  <div id="webhookModal" class="modal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="bi bi-broadcast me-2"></i>Security Webhook Dispatch</h5>
+        <button class="close" onclick="closeWebhookModal()">&times;</button>
+      </div>
+      <div class="modal-body p-0 py-3">
+        <p class="small text-muted mb-3 font-mono">
+          Configure an automated webhook URL (Slack, Discord, Microsoft Teams, or custom SOC endpoint) that receives real-time JSON payloads whenever sustained overcrowding is detected.
+        </p>
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-black font-mono">WEBHOOK ENDPOINT URL</label>
+          <input type="url" class="form-control border-3 border-black font-mono small" id="webhookInput" placeholder="https://hooks.slack.com/services/... or Discord/Teams webhook" style="box-shadow: 3px 3px 0px #000;" />
+        </div>
+        <div class="d-flex justify-content-end gap-2">
+          <button class="btn-neo btn-neo-white py-1 px-3" onclick="closeWebhookModal()">Cancel</button>
+          <button class="btn-neo btn-neo-yellow py-1 px-3" onclick="saveWebhook()">Save Webhook</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Hardware & Acceleration Modal -->
+  <div id="hardwareModal" class="modal">
+    <div class="modal-content" style="max-width: 680px;">
+      <div class="modal-header">
+        <h5 class="modal-title font-mono fw-bold"><i class="bi bi-cpu me-2"></i>PERFORMANCE & PROCESSING PROFILES</h5>
+        <button class="close" onclick="closeHardwareModal()">&times;</button>
+      </div>
+      <div class="modal-body p-0 py-3">
+        <!-- Live Hardware Telemetry Banner -->
+        <div class="p-3 mb-3 border-2 border-black rounded" style="background: var(--neo-surface); box-shadow: 3px 3px 0px #000;">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span class="small font-mono fw-bold text-uppercase" id="hwEngineName">PROCESSING ENGINE</span>
+            <span class="badge border-2 border-black font-mono" id="hwProfileBadge" style="background: var(--neo-lime); color: #000; box-shadow: 1px 1px 0px #000;">PROFILE: ECO</span>
+          </div>
+          <div class="row g-2 text-center font-mono small">
+            <div class="col-4 border-end border-dark">
+              <div class="text-muted" style="font-size: 0.72rem;">DET LATENCY</div>
+              <div class="fw-bold" id="hwDetLatency">-- ms</div>
+            </div>
+            <div class="col-4 border-end border-dark">
+              <div class="text-muted" style="font-size: 0.72rem;">STREAM FPS</div>
+              <div class="fw-bold" id="hwFps">-- FPS</div>
+            </div>
+            <div class="col-4">
+              <div class="text-muted" style="font-size: 0.72rem;">VRAM ALLOC</div>
+              <div class="fw-bold" id="hwVram">-- MB</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tiered Hardware Presets -->
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-black font-mono">1-CLICK PROCESSING PRESETS</label>
+          <div class="d-flex gap-2 flex-wrap">
+            <button class="btn-neo py-2 px-3 flex-fill" id="presetEcoBtn" onclick="applyHardwareProfile('eco')">
+              <div class="fw-bold">Eco</div>
+              <div class="text-muted" style="font-size: 0.7rem;">Fast · 640px · Stride 2</div>
+            </button>
+            <button class="btn-neo py-2 px-3 flex-fill" id="presetBalancedBtn" onclick="applyHardwareProfile('balanced')">
+              <div class="fw-bold">Balanced (Quality)</div>
+              <div class="text-muted" style="font-size: 0.7rem;">Full Fidelity · 640px · Stride 1</div>
+            </button>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between p-2 mb-3 border-2 border-black rounded" style="background: var(--neo-surface);">
+          <div>
+            <div class="fw-bold font-mono small">FP16 Half-Precision Acceleration</div>
+            <div class="text-muted font-mono" style="font-size: 0.72rem;">Runs model math in 16-bit float for ~2x faster inference.</div>
+          </div>
+          <div class="form-check form-switch m-0">
+            <input class="form-check-input border-2 border-black" type="checkbox" id="hwFp16Switch" onchange="onFp16Toggle(this.checked)" style="width: 2.5em; height: 1.25em;">
+          </div>
+        </div>
+
+        <!-- TensorRT Engine Option -->
+        <div class="p-3 border-2 border-black rounded mb-3" style="background: rgba(166, 250, 255, 0.25);">
+          <div class="d-flex justify-content-between align-items-center">
+            <div>
+              <div class="fw-bold font-mono small">NVIDIA TensorRT Compiler</div>
+              <div class="text-muted font-mono" style="font-size: 0.72rem;">Compiles YOLO26 into high-throughput hardware engine (.engine).</div>
+            </div>
+            <button class="btn-neo btn-neo-cyan py-1 px-3 font-mono small" onclick="compileTensorRT()" id="tensorRtBtn">
+              Compile TensorRT
+            </button>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end gap-2">
+          <button class="btn-neo btn-neo-white py-1 px-3" onclick="closeHardwareModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Incident Simulation Modal -->
+  <div class="modal-backdrop" id="simulateModalBackdrop" style="display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 10500;">
+    <div style="max-width: 520px; margin: 5% auto; background: var(--neo-bg); border: 4px solid var(--neo-black); border-radius: 12px; box-shadow: 10px 10px 0px var(--neo-black); overflow: hidden;">
+      <div style="background: var(--neo-yellow); border-bottom: 3px solid var(--neo-black); padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+        <h5 class="mb-0 fw-bold font-display">Simulate Safety Incident Drill</h5>
+        <button type="button" class="close" onclick="closeSimulateModal()">&times;</button>
+      </div>
+      <div style="padding: 1.5rem;">
+        <p class="small text-muted mb-3 font-mono">
+          Trigger a real-time drill incident. The event will dispatch live alerts, sound the alarm siren, capture an annotated snapshot, broadcast to all dashboards, and log to the audit database.
+        </p>
+        <form id="simulateLiveForm" onsubmit="handleLiveSimulateSubmit(event)">
+          <div class="mb-3">
+            <label class="form-label font-mono fw-bold small text-uppercase">Incident Type</label>
+            <select id="simLiveType" class="form-select border-2 border-black font-mono">
+              <option value="fall">Person Fall (Horizontal Spine Angle > 52 deg)</option>
+              <option value="collapse">Unresponsive / Collapsed Person (> 6s Stillness)</option>
+              <option value="panic">Panic Strides / Rapid Dispersal</option>
+              <option value="zone_breach">Sector Capacity Breach</option>
+              <option value="overcrowding">Sustained Overcrowding</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label font-mono fw-bold small text-uppercase">Target Security Sector</label>
+            <input type="text" id="simLiveZone" class="form-control border-2 border-black font-mono" value="Primary CCTV Sector" required />
+          </div>
+          <div class="mb-3">
+            <label class="form-label font-mono fw-bold small text-uppercase">Detection Confidence</label>
+            <input type="number" id="simLiveConfidence" class="form-control border-2 border-black font-mono" min="0.5" max="1.0" step="0.01" value="0.96" required />
+          </div>
+          <div class="d-flex justify-content-end gap-2 pt-2">
+            <button type="button" class="btn-neo btn-neo-white py-1 px-3" onclick="closeSimulateModal()">Cancel</button>
+            <button type="submit" class="btn-neo btn-neo-yellow py-1 px-3" style="background: var(--neo-pink);">
+              <i class="bi bi-broadcast"></i> Execute Drill
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Neo Toast Container -->
+  <div id="neoToast" class="neo-toast" style="display: none;"></div>
+
+  <!-- Incident Drawer & Backdrop -->
+  <div id="drawerBackdrop" class="drawer-backdrop" onclick="closeIncidentDrawer()"></div>
+  <div id="incidentDrawer" class="incident-drawer">
+    <div class="incident-drawer-header">
+      <div class="d-flex align-items-center gap-2">
+        <i class="bi bi-shield-check fs-4"></i>
+        <h5 class="mb-0 fw-bold font-mono">SECURITY INCIDENTS LOG</h5>
+      </div>
+      <button type="button" class="close" onclick="closeIncidentDrawer()">&times;</button>
+    </div>
+    <div class="incident-drawer-body" id="incidentList">
+      <div class="text-center text-muted py-4 small font-mono">Loading incidents...</div>
+    </div>
+  </div>
+
+  <script>
+    // DOM Elements
+    const mainFeed = document.getElementById("mainFeed");
+    const infoPanel = document.getElementById("infoPanel");
+
+    // Toggle info panel
+    function toggleInfoPanel() {
+      infoPanel.classList.toggle('expanded');
+    }
+
+    // =========================================================================
+    // Kit Langton Rolling Number Reels
+    // =========================================================================
+    function createRollingNumber(container, value) {
+      if (!container) return;
+      container.innerHTML = '';
+      const str = String(value);
+
+      for (const ch of str) {
+        if (ch >= '0' && ch <= '9') {
+          const reel = document.createElement('span');
+          reel.className = 'rolling-digit-reel';
+          for (let i = 0; i <= 9; i++) {
+            const digit = document.createElement('span');
+            digit.className = 'rolling-digit';
+            digit.textContent = i;
+            reel.appendChild(digit);
+          }
+          container.appendChild(reel);
+          const target = parseInt(ch, 10);
+          reel.style.transform = 'translateY(0%)';
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              reel.style.transform = `translateY(-${target * 10}%)`;
+            });
+          });
+        } else {
+          const charSpan = document.createElement('span');
+          charSpan.className = 'rolling-char';
+          charSpan.textContent = ch;
+          container.appendChild(charSpan);
+        }
+      }
+    }
+
+    function updateRollingNumber(container, newValue) {
+      if (!container) return;
+      const reels = container.querySelectorAll('.rolling-digit-reel');
+      const digits = String(newValue).replace(/[^0-9]/g, '');
+
+      if (reels.length !== digits.length) {
+        createRollingNumber(container, newValue);
+        return;
+      }
+
+      let digitIdx = 0;
+      for (const ch of String(newValue)) {
+        if (ch >= '0' && ch <= '9') {
+          const target = parseInt(ch, 10);
+          reels[digitIdx].style.transform = `translateY(-${target * 10}%)`;
+          digitIdx++;
+        }
+      }
+    }
+
+    // Heatmap State Handling
+    let heatmapEnabled = false;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      createRollingNumber(document.getElementById('peopleCount'), '0');
+      startUptimeCounter();
+      updateStats();
+
+      fetch('/camera_stats')
+        .then(res => res.json())
+        .then(stats => {
+          if (stats.heatmap_enabled !== undefined) {
+            heatmapEnabled = stats.heatmap_enabled;
+            updateHeatmapBtn();
+          }
+        })
+        .catch(() => {});
+    });
+
+    function updateHeatmapBtn() {
+      const btn = document.getElementById('heatmapBtn');
+      const text = document.getElementById('heatmapBtnText');
+      if (heatmapEnabled) {
+        btn.classList.add('btn-active-red');
+        btn.classList.remove('btn-active-cyan');
+        text.textContent = "Disable Heat Map";
+      } else {
+        btn.classList.remove('btn-active-red');
+        btn.classList.add('btn-active-cyan');
+        text.textContent = "Enable Heat Map";
+      }
+    }
+
+    async function toggleHeatmap() {
+      try {
+        const response = await fetch('/toggle_heatmap', { method: 'POST' });
+        if (response.ok) {
+          const data = await response.json();
+          heatmapEnabled = Boolean(data.heatmap_enabled);
+          updateHeatmapBtn();
+        }
+      } catch (err) {
+        console.error('Failed to toggle heatmap:', err);
+      }
+    }
+
+    // Uptime Counter
+    let startTime = Date.now();
+    function startUptimeCounter() {
+      setInterval(() => {
+        const elapsed = Date.now() - startTime;
+        const minutes = Math.floor(elapsed / 60000);
+        const seconds = Math.floor((elapsed % 60000) / 1000);
+        document.getElementById('uptime').textContent = 
+          `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+      }, 1000);
+    }
+
+    // Web Audio Siren Synthesizer
+    let audioCtx = null;
+    let sirenInterval = null;
+    let sirenMuted = false;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    function startSiren() {
+      if (sirenMuted || sirenInterval) return;
+      initAudio();
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+      let highTone = true;
+      sirenInterval = setInterval(() => {
+        try {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(highTone ? 880 : 660, audioCtx.currentTime);
+          highTone = !highTone;
+          gain.gain.setValueAtTime(0.09, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.32);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + 0.35);
+        } catch (e) {
+          console.error("Audio siren error:", e);
+        }
+      }, 350);
+    }
+
+    function stopSiren() {
+      if (sirenInterval) {
+        clearInterval(sirenInterval);
+        sirenInterval = null;
+      }
+    }
+
+    function toggleSirenMute() {
+      sirenMuted = !sirenMuted;
+      const sirenIcon = document.getElementById('sirenIcon');
+      const sirenText = document.getElementById('sirenBtnText');
+      const bannerIcon = document.getElementById('bannerSirenIcon');
+      const bannerText = document.getElementById('bannerSirenText');
+
+      if (sirenMuted) {
+        stopSiren();
+        if (sirenIcon) sirenIcon.className = 'bi bi-volume-mute-fill';
+        if (sirenText) sirenText.textContent = 'Muted';
+        if (bannerIcon) bannerIcon.className = 'bi bi-volume-mute-fill';
+        if (bannerText) bannerText.textContent = 'Unmute Siren';
+      } else {
+        if (sirenIcon) sirenIcon.className = 'bi bi-volume-up-fill';
+        if (sirenText) sirenText.textContent = 'Siren On';
+        if (bannerIcon) bannerIcon.className = 'bi bi-volume-up-fill';
+        if (bannerText) bannerText.textContent = 'Mute Siren';
+      }
+    }
+
+    // Dynamic Threshold Slider
+    function onThresholdInput(val) {
+      document.getElementById('thresholdVal').textContent = val;
+      const sub = document.getElementById('statThresholdSub');
+      if (sub) sub.textContent = val;
+    }
+
+    async function onThresholdChange(val) {
+      document.getElementById('thresholdVal').textContent = val;
+      const sub = document.getElementById('statThresholdSub');
+      if (sub) sub.textContent = val;
+      try {
+        await fetch('/api/settings/threshold', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ threshold: parseInt(val, 10) })
+        });
+      } catch (err) {
+        console.error('Failed to update threshold:', err);
+      }
+    }
+
+    // Neo-Brutalism Toast Notifications
+    function showToast(msg, bg = 'var(--neo-yellow)') {
+      const toast = document.getElementById('neoToast');
+      if (!toast) return;
+      toast.textContent = msg;
+      toast.style.background = bg;
+      toast.style.display = 'block';
+      toast.style.opacity = '1';
+      toast.style.transform = 'translateY(0)';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        setTimeout(() => { toast.style.display = 'none'; }, 220);
+      }, 3000);
+    }
+
+    // Inference Resolution Precision & Turbo Toggle
+    let currentResolution = 640;
+    async function toggleResolution() {
+      currentResolution = currentResolution === 640 ? 1024 : 640;
+      const resBtn = document.getElementById('resBtn');
+      const resText = document.getElementById('resText');
+      const hudBadge = document.getElementById('hudBadge');
+
+      if (currentResolution === 1024) {
+        resText.textContent = 'Inference: 1024px (Precision)';
+        resBtn.classList.add('btn-active-cyan');
+        if (hudBadge) hudBadge.textContent = '1280x720 · 25 FPS · 1024px PRECISION';
+        showToast('Precision Mode Active (1024px): Enhanced far-field crowd detection', 'var(--neo-cyan)');
+      } else {
+        resText.textContent = 'Inference: 640px (Turbo)';
+        resBtn.classList.remove('btn-active-cyan');
+        if (hudBadge) hudBadge.textContent = '1280x720 · 25 FPS · 640px TURBO';
+        showToast('Turbo Mode Active (640px): Maximum frame rate throughput', 'var(--neo-yellow)');
+      }
+
+      try {
+        await fetch('/api/settings/imgsz', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ imgsz: currentResolution })
+        });
+      } catch (err) {
+        console.error('Failed to update resolution:', err);
+      }
+    }
+
+    // Sector Overlay Toggle
+    let sectorsEnabled = false;
+    async function toggleSectors() {
+      sectorsEnabled = !sectorsEnabled;
+      const btn = document.getElementById('sectorsToggleBtn');
+      const txt = document.getElementById('sectorsBtnText');
+      if (sectorsEnabled) {
+        btn.classList.add('btn-active-yellow');
+        txt.textContent = 'Sectors: ON';
+        showToast('Sector boundaries displayed on video stream', 'var(--neo-yellow)');
+      } else {
+        btn.classList.remove('btn-active-yellow');
+        txt.textContent = 'Sectors: OFF';
+        showToast('Sector boundaries hidden from video stream', 'var(--neo-surface)');
+      }
+      try {
+        await fetch('/api/zones/toggle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: sectorsEnabled })
+        });
+      } catch (err) {
+        console.error('Failed to toggle zones overlay:', err);
+      }
+    }
+
+    // Interactive On-Stream Sector Calibration Engine
+    let calibrationActive = false;
+    let calibrationZones = [];
+    let dragTarget = null; // { zoneIdx, vertexIdx }
+    const calCanvas = document.getElementById('calibrationCanvas');
+    const calBar = document.getElementById('calibrationBar');
+    const mainImg = document.getElementById('mainImage');
+
+    function hexToRgba(hex, alpha = 0.3) {
+      const clean = (hex || '#FFE500').replace('#', '');
+      const r = parseInt(clean.substring(0, 2), 16) || 255;
+      const g = parseInt(clean.substring(2, 4), 16) || 229;
+      const b = parseInt(clean.substring(4, 6), 16) || 0;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    }
+
+    async function startCalibration() {
+      try {
+        const res = await fetch('/api/zones');
+        if (!res.ok) throw new Error('Failed to load zones');
+        const zones = await res.json();
+        if (!zones || zones.length === 0) {
+          showToast('No sectors configured yet. Create a sector in Analytics first.', 'var(--neo-pink)');
+          return;
+        }
+
+        calCanvas.width = mainImg.clientWidth || 1280;
+        calCanvas.height = mainImg.clientHeight || 720;
+
+        // Map zones to canvas pixel space
+        calibrationZones = zones.map(z => {
+          const rawPts = z.polygon || [];
+          const canvasPts = rawPts.map(pt => {
+            const px = pt[0];
+            const py = pt[1];
+            // Normalize or scale from 1280x720 space
+            const x = (px <= 1.0 ? px * calCanvas.width : (px / 1280) * calCanvas.width);
+            const y = (py <= 1.0 ? py * calCanvas.height : (py / 720) * calCanvas.height);
+            return [x, y];
+          });
+          return {
+            id: z.id,
+            name: z.name,
+            color: z.color || '#FFE500',
+            points: canvasPts
+          };
+        });
+
+        calibrationActive = true;
+        calCanvas.style.display = 'block';
+        calBar.style.display = 'flex';
+        renderCalibration();
+        showToast('Calibration Mode: Drag corner handles to position sectors', 'var(--neo-cyan)');
+      } catch (err) {
+        console.error('Failed to start calibration:', err);
+        showToast('Error initializing calibration', 'var(--neo-red)');
+      }
+    }
+
+    function renderCalibration() {
+      if (!calibrationActive) return;
+      const ctx = calCanvas.getContext('2d');
+      ctx.clearRect(0, 0, calCanvas.width, calCanvas.height);
+
+      calibrationZones.forEach((z, zIdx) => {
+        if (!z.points || z.points.length < 3) return;
+
+        // Draw filled polygon
+        ctx.beginPath();
+        ctx.moveTo(z.points[0][0], z.points[0][1]);
+        for (let i = 1; i < z.points.length; i++) {
+          ctx.lineTo(z.points[i][0], z.points[i][1]);
+        }
+        ctx.closePath();
+
+        ctx.fillStyle = hexToRgba(z.color, 0.28);
+        ctx.fill();
+
+        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#000000';
+        ctx.stroke();
+
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = z.color;
+        ctx.stroke();
+
+        // Draw center label
+        let cx = 0, cy = 0;
+        z.points.forEach(p => { cx += p[0]; cy += p[1]; });
+        cx /= z.points.length;
+        cy /= z.points.length;
+
+        ctx.font = 'bold 12px "Space Grotesk", sans-serif';
+        const txt = z.name.toUpperCase();
+        const textWidth = ctx.measureText(txt).width;
+
+        ctx.fillStyle = '#000000';
+        ctx.fillRect(cx - textWidth / 2 - 6, cy - 14, textWidth + 12, 20);
+        ctx.fillStyle = z.color;
+        ctx.fillText(txt, cx - textWidth / 2, cy);
+
+        // Draw corner handles
+        z.points.forEach((p, vIdx) => {
+          const isSelected = dragTarget && dragTarget.zoneIdx === zIdx && dragTarget.vertexIdx === vIdx;
+          const radius = isSelected ? 10 : 8;
+
+          ctx.beginPath();
+          ctx.arc(p[0], p[1], radius + 2, 0, Math.PI * 2);
+          ctx.fillStyle = '#000000';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(p[0], p[1], radius, 0, Math.PI * 2);
+          ctx.fillStyle = isSelected ? '#FFE500' : '#FFFFFF';
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(p[0], p[1], radius - 4, 0, Math.PI * 2);
+          ctx.fillStyle = isSelected ? '#000000' : (z.color || '#A6FAFF');
+          ctx.fill();
+        });
+      });
+    }
+
+    function getCanvasCoords(evt) {
+      const rect = calCanvas.getBoundingClientRect();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      const scaleX = calCanvas.width / rect.width;
+      const scaleY = calCanvas.height / rect.height;
+      return {
+        x: (clientX - rect.left) * scaleX,
+        y: (clientY - rect.top) * scaleY
+      };
+    }
+
+    calCanvas.addEventListener('mousedown', (e) => {
+      const pos = getCanvasCoords(e);
+      dragTarget = null;
+      for (let zIdx = 0; zIdx < calibrationZones.length; zIdx++) {
+        const pts = calibrationZones[zIdx].points;
+        for (let vIdx = 0; vIdx < pts.length; vIdx++) {
+          const dist = Math.hypot(pts[vIdx][0] - pos.x, pts[vIdx][1] - pos.y);
+          if (dist <= 16) {
+            dragTarget = { zoneIdx: zIdx, vertexIdx: vIdx };
+            renderCalibration();
+            return;
+          }
+        }
+      }
+    });
+
+    calCanvas.addEventListener('mousemove', (e) => {
+      if (!dragTarget) {
+        const pos = getCanvasCoords(e);
+        let hovering = false;
+        for (let zIdx = 0; zIdx < calibrationZones.length; zIdx++) {
+          const pts = calibrationZones[zIdx].points;
+          for (let vIdx = 0; vIdx < pts.length; vIdx++) {
+            if (Math.hypot(pts[vIdx][0] - pos.x, pts[vIdx][1] - pos.y) <= 16) {
+              hovering = true;
+              break;
+            }
+          }
+        }
+        calCanvas.style.cursor = hovering ? 'grab' : 'crosshair';
+        return;
+      }
+
+      calCanvas.style.cursor = 'grabbing';
+      const pos = getCanvasCoords(e);
+      const targetZone = calibrationZones[dragTarget.zoneIdx];
+      targetZone.points[dragTarget.vertexIdx] = [
+        Math.max(4, Math.min(calCanvas.width - 4, Math.round(pos.x))),
+        Math.max(4, Math.min(calCanvas.height - 4, Math.round(pos.y)))
+      ];
+      renderCalibration();
+    });
+
+    window.addEventListener('mouseup', () => {
+      if (dragTarget) {
+        dragTarget = null;
+        calCanvas.style.cursor = 'grab';
+        renderCalibration();
+      }
+    });
+
+    async function saveCalibration() {
+      try {
+        let savedCount = 0;
+        for (const z of calibrationZones) {
+          // Convert back to native 1280x720 video resolution
+          const nativePolygon = z.points.map(p => [
+            Math.round((p[0] / calCanvas.width) * 1280),
+            Math.round((p[1] / calCanvas.height) * 720)
+          ]);
+
+          const res = await fetch(`/api/zones/${z.id}/polygon`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ polygon: nativePolygon })
+          });
+          if (res.ok) savedCount++;
+        }
+
+        calCanvas.style.display = 'none';
+        calBar.style.display = 'none';
+        calibrationActive = false;
+
+        // Auto-enable sectors if not active so user sees newly calibrated zones
+        if (!sectorsEnabled) {
+          toggleSectors();
+        }
+
+        showToast(`Saved ${savedCount} calibrated sectors successfully!`, 'var(--neo-green)');
+      } catch (err) {
+        console.error('Failed to save calibration:', err);
+        showToast('Error saving calibrated positions', 'var(--neo-red)');
+      }
+    }
+
+    function exitCalibration() {
+      calCanvas.style.display = 'none';
+      calBar.style.display = 'none';
+      calibrationActive = false;
+      showToast('Calibration cancelled', 'var(--neo-surface)');
+    }
+
+    // Hardware & Model Performance Handlers
+    const hardwareModal = document.getElementById('hardwareModal');
+
+    async function openHardwareModal() {
+      hardwareModal.style.display = 'block';
+      await refreshHardwareStats();
+    }
+
+    function closeHardwareModal() {
+      hardwareModal.style.display = 'none';
+    }
+
+    async function refreshHardwareStats() {
+      try {
+        const res = await fetch('/api/settings/hardware');
+        if (!res.ok) return;
+        const hw = await res.json();
+
+        const engineEl = document.getElementById('hwEngineName');
+        if (engineEl) {
+          engineEl.textContent = hw.gpu_name ? hw.gpu_name.replace(/ (Laptop )?GPU/gi, '') : 'Processing Engine';
+        }
+        document.getElementById('hwProfileBadge').textContent = `PROFILE: ${(hw.profile || 'ECO').toUpperCase()}`;
+        document.getElementById('hwDetLatency').textContent = `${hw.det_latency_ms || 0} ms`;
+        document.getElementById('hwFps').textContent = `${hw.fps || 25} FPS`;
+        document.getElementById('hwVram').textContent = `${hw.vram_used_mb || 0} / ${hw.vram_total_mb || 0} MB`;
+
+        document.getElementById('hwFp16Switch').checked = Boolean(hw.fp16_enabled);
+
+        // Highlight preset buttons
+        const p = hw.profile || 'eco';
+        ['eco', 'balanced'].forEach(preset => {
+          const btn = document.getElementById(`preset${preset.charAt(0).toUpperCase() + preset.slice(1)}Btn`);
+          if (btn) {
+            if (p === preset) {
+              btn.classList.add('btn-active-cyan');
+            } else {
+              btn.classList.remove('btn-active-cyan');
+            }
+          }
+        });
+      } catch (err) {
+        console.error('Failed to fetch hardware telemetry:', err);
+      }
+    }
+
+    async function applyHardwareProfile(profileName) {
+      try {
+        const res = await fetch('/api/settings/hardware_profile', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ profile: profileName })
+        });
+        if (res.ok) {
+          const hw = await res.json();
+          await refreshHardwareStats();
+          currentResolution = hw.inference_imgsz || 640;
+          document.getElementById('resText').textContent = currentResolution === 1024 ? 'Inference: 1024px (Precision)' : 'Inference: 640px (Turbo)';
+          showToast(`Applied ${profileName.toUpperCase()} hardware performance profile`, 'var(--neo-green)');
+        }
+      } catch (err) {
+        showToast('Failed to apply hardware profile', 'var(--neo-red)');
+      }
+    }
+
+    async function onFp16Toggle(checked) {
+      try {
+        const res = await fetch('/api/settings/fp16', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ enabled: checked })
+        });
+        if (res.ok) {
+          showToast(`CUDA FP16 Tensor Cores ${checked ? 'Enabled' : 'Disabled'}`, 'var(--neo-cyan)');
+          refreshHardwareStats();
+        }
+      } catch (err) {
+        showToast('Failed to toggle FP16', 'var(--neo-red)');
+      }
+    }
+
+    async function compileTensorRT() {
+      const btn = document.getElementById('tensorRtBtn');
+      btn.disabled = true;
+      btn.textContent = 'Compiling...';
+      try {
+        const res = await fetch('/api/settings/export_tensorrt', { method: 'POST' });
+        if (res.ok) {
+          showToast('TensorRT compilation launched in background thread', 'var(--neo-green)');
+        } else {
+          showToast('TensorRT compilation request failed', 'var(--neo-red)');
+        }
+      } catch (err) {
+        showToast('Error initiating TensorRT export', 'var(--neo-red)');
+      } finally {
+        setTimeout(() => {
+          btn.disabled = false;
+          btn.textContent = 'Compile TensorRT';
+        }, 5000);
+      }
+    }
+
+    // Webhook Modal Handlers
+    const webhookModal = document.getElementById('webhookModal');
+    async function openWebhookModal() {
+      webhookModal.style.display = 'block';
+      try {
+        const res = await fetch('/api/settings');
+        if (res.ok) {
+          const settings = await res.json();
+          document.getElementById('webhookInput').value = settings.webhook_url || '';
+        }
+      } catch (err) {}
+    }
+
+    function closeWebhookModal() {
+      webhookModal.style.display = 'none';
+    }
+
+    async function saveWebhook() {
+      const url = document.getElementById('webhookInput').value.trim();
+      try {
+        await fetch('/api/settings/webhook', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ webhook_url: url })
+        });
+        closeWebhookModal();
+      } catch (err) {
+        alert('Failed to save webhook configuration.');
+      }
+    }
+
+    // Incident Drawer Handlers
+    const incidentDrawer = document.getElementById('incidentDrawer');
+    const drawerBackdrop = document.getElementById('drawerBackdrop');
+
+    function openIncidentDrawer() {
+      incidentDrawer.classList.add('open');
+      drawerBackdrop.classList.add('active');
+      loadIncidents();
+    }
+
+    function closeIncidentDrawer() {
+      incidentDrawer.classList.remove('open');
+      drawerBackdrop.classList.remove('active');
+    }
+
+    async function loadIncidents() {
+      const container = document.getElementById('incidentList');
+      try {
+        const res = await fetch('/api/incidents');
+        if (!res.ok) throw new Error('Failed to fetch');
+        const data = await res.json();
+        const incidents = data.incidents || [];
+
+        if (incidents.length === 0) {
+          container.innerHTML = '<div class="text-center text-muted py-4 small font-mono fw-bold">No security incidents logged. Area secure.</div>';
+          return;
+        }
+
+        container.innerHTML = incidents.map(inc => {
+          const isAck = Boolean(inc.acknowledged);
+          const cardClass = isAck ? 'incident-card ack' : 'incident-card unack';
+          const type = (inc.event_type || 'overcrowding').toUpperCase();
+          let typeColor = 'var(--neo-red)';
+          if (type === 'FALL') typeColor = 'var(--neo-red)';
+          else if (type === 'COLLAPSE') typeColor = 'var(--neo-orange)';
+          else if (type === 'PANIC') typeColor = 'var(--neo-pink)';
+          else if (type === 'ZONE_BREACH') typeColor = 'var(--neo-yellow)';
+
+          let detailText = '';
+          if (inc.event_type === 'fall') {
+            detailText = `Fall in ${inc.zone_name || 'Active Zone'}`;
+          } else if (inc.event_type === 'collapse') {
+            detailText = `Unresponsive person in ${inc.zone_name || 'Active Zone'}`;
+          } else if (inc.event_type === 'panic') {
+            detailText = `Panic movement in ${inc.zone_name || 'Active Zone'}`;
+          } else {
+            const count = inc.people_count || (inc.details && inc.details.occupancy) || '--';
+            const thresh = inc.threshold || (inc.details && inc.details.capacity) || '--';
+            detailText = `Headcount: ${count} (Limit: ${thresh})`;
+          }
+
+          const snapUrl = inc.snapshot_url || (inc.snapshot_filename ? `/api/snapshots/${inc.snapshot_filename}` : '');
+
+          return `
+            <div class="${cardClass}" id="card-${inc.id}">
+              <div class="d-flex justify-content-between align-items-center mb-1">
+                <span class="badge border-2 border-black text-uppercase font-mono fw-bold" style="font-size: 0.7rem; background: ${isAck ? 'var(--neo-lime)' : typeColor}; color: #000;">
+                  ${isAck ? 'Acknowledged' : type}
+                </span>
+                <span class="small font-mono fw-bold" style="font-size: 0.72rem;">${inc.timestamp}</span>
+              </div>
+              <div class="small fw-bold text-black font-mono">
+                ${detailText}
+              </div>
+              ${snapUrl ? `
+                <a href="${snapUrl}" target="_blank" title="Click to view full snapshot">
+                  <img src="${snapUrl}" class="incident-thumb" alt="Incident Snapshot" onerror="this.style.display='none'" />
+                </a>` : ''}
+              <div class="mt-2 d-flex justify-content-end">
+                ${isAck ? '<span class="small font-mono fw-bold"><i class="bi bi-check-all me-1"></i>Handled</span>' : 
+                  `<button class="btn-neo btn-neo-yellow py-0 px-2 small font-mono" onclick="acknowledgeIncident('${inc.id}')">Acknowledge</button>`
+                }
+              </div>
+            </div>
+          `;
+        }).join('');
+      } catch (err) {
+        container.innerHTML = '<div class="text-center py-4 small font-mono fw-bold" style="color: var(--neo-black);">Failed to load incidents.</div>';
+      }
+    }
+
+    async function acknowledgeIncident(id) {
+      try {
+        const res = await fetch(`/api/incidents/${id}/acknowledge`, { method: 'POST' });
+        if (res.ok) {
+          loadIncidents();
+        }
+      } catch (err) {
+        console.error('Failed to acknowledge incident:', err);
+      }
+    }
+
+    // Dynamic Live Telemetry Poller
+    async function fetchStats() {
+      try {
+        const res = await fetch('/camera_stats');
+        if (res.ok) {
+          const stats = await res.json();
+          const count = stats.people_count !== undefined ? stats.people_count : 0;
+          const threshold = stats.alert_threshold || 15;
+          const density = stats.density_level || 'Low';
+          const alertStatus = stats.alert_status || 'Safe';
+          const isTriggered = Boolean(stats.active_alert_triggered);
+
+          // Update Kit Langton Rolling Headcount
+          updateRollingNumber(document.getElementById('peopleCount'), count);
+
+          // Density Pill
+          const densityEl = document.getElementById('densityLevel');
+          if (densityEl) {
+            densityEl.textContent = density;
+            densityEl.className = 'density-pill';
+            if (density === 'Critical') {
+              densityEl.classList.add('density-critical');
+            } else if (density === 'High') {
+              densityEl.classList.add('density-high');
+            } else if (density === 'Medium') {
+              densityEl.classList.add('density-medium');
+            } else {
+              densityEl.classList.add('density-low');
+            }
+          }
+
+          // Security Status Text & Shield Icon
+          const alertEl = document.getElementById('alertStatus');
+          const shieldIcon = document.getElementById('statusShieldIcon');
+          if (alertEl) {
+            alertEl.textContent = alertStatus;
+            if (alertStatus === 'Alert') {
+              if (shieldIcon) shieldIcon.className = 'bi bi-shield-fill-exclamation';
+            } else if (alertStatus === 'Caution') {
+              if (shieldIcon) shieldIcon.className = 'bi bi-shield-exclamation';
+            } else {
+              if (shieldIcon) shieldIcon.className = 'bi bi-shield-check';
+            }
+          }
+
+          // Incident count badge
+          const unack = stats.unacknowledged_incidents || 0;
+          const incidentBadge = document.getElementById('incidentBadge');
+          if (incidentBadge) incidentBadge.textContent = unack;
+
+          // Sustained Alert Banner & Stream Aura
+          const banner = document.getElementById('securityAlertBanner');
+          const streamCard = document.getElementById('streamCardWrapper');
+
+          if (isTriggered) {
+            if (banner) banner.classList.remove('d-none');
+            const alertCountBadge = document.getElementById('alertCountBadge');
+            const alertThresholdBadge = document.getElementById('alertThresholdBadge');
+            if (alertCountBadge) alertCountBadge.textContent = count;
+            if (alertThresholdBadge) alertThresholdBadge.textContent = threshold;
+            if (streamCard) streamCard.classList.add('alert-active');
+            startSiren();
+          } else {
+            if (banner) banner.classList.add('d-none');
+            if (streamCard) streamCard.classList.remove('alert-active');
+            stopSiren();
+          }
+        }
+      } catch (err) {
+        console.error('Failed to fetch camera stats:', err);
+      }
+    }
+
+    // =========================================================================
+    // Staged Incident Simulation
+    // =========================================================================
+    function openSimulateModal() {
+      const modal = document.getElementById('simulateModalBackdrop');
+      if (modal) modal.style.display = 'block';
+    }
+
+    function closeSimulateModal() {
+      const modal = document.getElementById('simulateModalBackdrop');
+      if (modal) modal.style.display = 'none';
+    }
+
+    async function handleLiveSimulateSubmit(e) {
+      e.preventDefault();
+      const type = document.getElementById('simLiveType').value;
+      const zone = document.getElementById('simLiveZone').value.trim();
+      const conf = parseFloat(document.getElementById('simLiveConfidence').value);
+
+      try {
+        const res = await fetch('/api/incidents/simulate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            event_type: type,
+            zone_name: zone,
+            confidence: conf
+          })
+        });
+
+        if (res.ok) {
+          closeSimulateModal();
+          showToast(`SIMULATION EXECUTED: ${type.toUpperCase()} DRILL DISPATCHED`);
+          loadIncidents();
+        }
+      } catch (err) {
+        console.error('Simulation dispatch failed:', err);
+      }
+    }
+
+    function updateStats() {
+      fetchStats();
+      setInterval(fetchStats, 1000);
+    }
+
+    // =========================================================================
+    // getlayers.ai Fluid Follower Cursor Physics
+    // =========================================================================
+    const cursorDot = document.getElementById('cursorDot');
+    const cursorFollower = document.getElementById('cursorFollower');
+    if (cursorDot && cursorFollower && window.matchMedia('(pointer: fine)').matches) {
+      let mouseX = -100, mouseY = -100;
+      let followerX = -100, followerY = -100;
+      window.addEventListener('mousemove', e => {
+        mouseX = e.clientX; mouseY = e.clientY;
+        cursorDot.style.left = `${mouseX}px`;
+        cursorDot.style.top = `${mouseY}px`;
+      });
+      function renderCursor() {
+        followerX += (mouseX - followerX) * 0.18;
+        followerY += (mouseY - followerY) * 0.18;
+        cursorFollower.style.left = `${followerX}px`;
+        cursorFollower.style.top = `${followerY}px`;
+        requestAnimationFrame(renderCursor);
+      }
+      requestAnimationFrame(renderCursor);
+      document.querySelectorAll('a, button, .toggle-btn, .btn-neo, .stream-viewport, .incident-card, .info-header, .telemetry-card').forEach(el => {
+        el.addEventListener('mouseenter', () => cursorFollower.classList.add('hovering'));
+        el.addEventListener('mouseleave', () => cursorFollower.classList.remove('hovering'));
+      });
+    }
+  </script>
+</body>
+</html>
