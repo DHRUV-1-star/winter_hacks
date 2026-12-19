@@ -12,3 +12,4 @@ python-multipart  # Required for handling file uploads in FastAPI
 deep_sort_realtime 
 setuptools
 scikit-learn
+boto3>=1.35.0

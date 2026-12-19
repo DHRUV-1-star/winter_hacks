@@ -21,6 +21,7 @@ dependencies = [
     "setuptools>=80.9.0",
     "imageio-ffmpeg>=0.6.0",
     "aiosqlite>=0.22.1",
+    "boto3>=1.35.0",
     "pyjwt>=2.15.0",
 ]
 
