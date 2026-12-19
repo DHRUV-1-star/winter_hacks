@@ -1,0 +1,43 @@
+# Python & Virtual Environments
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+
+# Environment & Secrets
+.env
+.env.*
+
+# Large AI Model Weights, Datasets & Training Runs
+*.pt
+*.onnx
+*.engine
+dataset/
+runs/
+weights/
+
+# Runtime Generated Media & Local Database
+snapshots/
+static/processed/
+static/uploads/
+cms/data/cms.db
+*.log
+
+# Local Agent Tooling & Temporary Docs
+.agents/
+.claude/
+.codex/
+.mcp.json
+skills-lock.json
+4_Member_GitHub_Plan.pdf
+
+# OS & Editor Files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
