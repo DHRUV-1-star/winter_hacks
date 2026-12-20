@@ -1,153 +1,105 @@
-# Crowd Management System (CMS)
+# Crowd Management System
 
-Real-time AI Crowd Surveillance, Density Heatmaps, Video Processing Studio, Safety Alerts, and Analytics powered by **Ultralytics YOLO26m** and **FastAPI**.
+Real-time crowd safety monitoring built for **AWS Winter Hacks** (17–20 Dec 2026).
 
----
+Crowd disasters rarely happen without warning - density builds gradually, in one
+corner of a ground or one end of a platform, while the people watching cameras
+are looking somewhere else. This system watches every frame: it counts people,
+tracks where they cluster, and raises an alert when overcrowding is *sustained*,
+not just a momentary spike.
 
-## Overview
+## What it does
 
-The Crowd Management System (CMS) monitors crowd density in public spaces and events using computer vision. It detects and counts people in video feeds using a **CrowdHuman fine-tuned YOLO26m** model, visualizes congestion with Gaussian thermal heatmaps, triggers sustained overcrowding alerts (siren, snapshot capture, and external webhooks), and processes uploaded videos into web-playable H.264 MP4 files.
+- **Person detection & tracking** - YOLO26m fine-tuned on the CrowdHuman dataset
+  (~3,500 images, ~99.5k person annotations), with ByteTrack keeping identities
+  stable across frames. Off-the-shelf detectors miss heavily-overlapped people in
+  dense crowds; fine-tuning fixed most of that (see benchmarks below).
+- **Live surveillance view** - MJPEG stream with a running headcount, a density
+  classification, and a Gaussian thermal heatmap so congestion hotspots are
+  visible at a glance. A 6×6 grid overlay lets an operator magnify any cell to
+  inspect a hotspot up close.
+- **Video Processing Studio** - upload recorded footage (up to 250 MB) for batch
+  analysis with frame/FPS/ETA telemetry; output is transcoded to web-playable
+  H.264 with annotations burned in.
+- **Alert engine** - an alert fires only when the headcount stays above the
+  safety threshold for at least 3 continuous seconds, with a 30-second cooldown
+  between alerts, so operators get signal instead of false-alarm spam. Each
+  alert captures an annotated snapshot, sounds a siren, and dispatches
+  notifications (webhook to Slack/Discord/Teams, plus Amazon SNS - below).
+  Incidents are kept in a history log with one-click acknowledgment, and a
+  built-in drill simulator lets a team rehearse the response flow.
+- **Analytics dashboard** - density trends and incident breakdowns in Chart.js,
+  pushed live over WebSocket/SSE, with CSV export for post-event review.
+- **Access control** - role-based accounts with JWT auth, and face blurring on
+  stored imagery for privacy.
 
----
+## Benchmarks
 
-## Features
+Measured on 150 CrowdHuman validation images (RTX 4050), stock model vs ours:
 
-- **AI Person Detection & Counting (`YOLO26m` + `ByteTrack`):**
-  Detects and tracks pedestrians in dense crowd scenes using `runs/detect/yolo26m_crowdhuman/weights/best.pt` (with automatic fallback to `yolo26m.pt`), border-sliver filtering, and collision-free bounding box labels.
+| Metric | Stock YOLO26m | Fine-tuned (ours) |
+|---|---|---|
+| Detection mAP@0.50 | 53.67% | **87.28%** |
+| Count MAE | 9.59 people | **5.27 people** |
+| Count RMSE | 23.08 | **13.67** |
+| Precision / Recall | 64.9% / 50.0% | **87.9% / 78.4%** |
 
-- **Live Surveillance Preview (`/live_preview`):**
-  Continuous MJPEG video stream (`/video_feed`) with live headcount, density classification, **Gaussian Thermal Heatmap** overlay (`/toggle_heatmap`), and **6x6 Grid Cell Magnification** (`/set_zoom`, `/zoom_feed`).
+## AWS integration
 
-- **Video Processing Studio (`/video_studio`):**
-  Upload `.mp4`, `.avi`, `.mov`, or `.mkv` videos (up to 250 MB) for finite batch analysis with live annotated frame streaming (`/video_processing_feed`), progress telemetry (`Frame X/Y`, `%`, `FPS`, `ETA`), and automatic transcoding to web-playable H.264 (`yuv420p`, `+faststart`) via `imageio-ffmpeg` stored in `static/processed/`.
+The system runs fully locally with no AWS account, and lights up three AWS
+services when credentials are configured:
 
-- **Sustained Overcrowding Alert Engine & Webhooks:**
-  Triggers alerts only when headcount meets or exceeds the live threshold for `>= 3.0` continuous seconds (with a 30-second cooldown). Plays a dual-tone Web Audio siren (`660Hz` / `880Hz`), saves annotated snapshots to `snapshots/`, and dispatches non-blocking JSON payloads to Slack, Discord, or Microsoft Teams webhooks.
+- **Amazon S3** - incident snapshots and processed videos are uploaded to S3 and
+  linked from the incident history via presigned URLs, so evidence is durable
+  and shareable beyond the machine that captured it.
+- **Amazon SNS** - every sustained-overcrowding alert also publishes to an SNS
+  topic, putting the alert on a responder's phone/email immediately, alongside
+  the webhook channel.
+- **Amazon Bedrock** - generates a plain-language incident summary from the
+  alert log for the post-event report.
 
-- **Incident History Drawer & Drill Simulator:**
-  Slide-out audit panel displaying timestamped incident snapshots with one-click acknowledgment (`/api/incidents/{id}/acknowledge`), plus an on-demand alert drill simulator (`/api/incidents/simulate`).
+Configuration is via environment variables (see `.env.example`); keys are never
+committed to the repo. If AWS isn't configured, every call degrades gracefully
+and the local flow is unaffected.
 
-- **Crowd Safety Analytics Dashboard (`/analytics`):**
-  Interactive **Chart.js** dashboard displaying historical crowd density trends, incident breakdowns, live **WebSocket** (`/ws/events`) and **SSE** (`/api/events/stream`) updates, and RFC 4180 **CSV export** (`/api/export/csv`).
+## Tech stack
 
-- **Neo-Brutalism UI:**
-  High-contrast interface across all views (`/`, `/live_preview`, `/video_studio`, `/analytics`) built with Bootstrap 5, Space Grotesk / Inter / JetBrains Mono typography, rolling digit telemetry, and zero emojis.
+FastAPI + Uvicorn · PyTorch · Ultralytics YOLO26m + ByteTrack · OpenCV ·
+SQLite · Bootstrap 5 · Chart.js · WebSockets/SSE · pytest ·
+Amazon S3, SNS, Bedrock (boto3)
 
----
+## Run it
 
-## Tech Stack
-
-- **Backend:** FastAPI, Uvicorn, Pydantic, Jinja2, `aiosqlite` (SQLite)
-- **Cloud (Optional AWS):** `boto3` (Amazon S3 snapshot/video storage, Amazon SNS alerts, Amazon Bedrock incident summaries)
-- **AI & Computer Vision:** PyTorch (CUDA 12.4), Ultralytics (`>=8.4.0`, YOLO26m + ByteTrack), OpenCV, NumPy
-- **Video Transcoding:** `imageio-ffmpeg` (`libx264`, `yuv420p`, `+faststart`)
-- **Frontend:** HTML5, Bootstrap 5.3.3, Chart.js 4.4.2, Web Audio API, WebSockets / SSE
-- **Testing & Tooling:** `pytest`, `httpx`, `uv`
-
----
-
-## Quick Start
-
-### 1. Clone the Repository
 ```bash
 git clone https://github.com/DHRUV-1-star/winter_hacks.git
 cd winter_hacks
-```
-
-### 2. Install Dependencies
-Using `uv`:
-```bash
 uv sync
-```
-Or using `pip`:
-```bash
-python -m venv .venv
-.venv\Scripts\activate
-pip install -r requirements.txt
-pip install "ultralytics>=8.4.0"
+uv run uvicorn app:app --host 0.0.0.0 --port 8000
 ```
 
-### 3. Run the Application
-```bash
-uv run uvicorn app:app --reload --host 0.0.0.0 --port 8000
-```
-Open your browser at `http://localhost:8000`.
+Then open http://localhost:8000.
 
----
+To enable the AWS features, copy `.env.example` to `.env` and fill in
+`AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `S3_BUCKET`, `SNS_TOPIC_ARN`,
+and `BEDROCK_MODEL_ID` (region defaults to `ap-south-1` via `AWS_REGION`).
 
-## Model Training & Benchmark
+## Tests
 
-The detection model was trained on the **CrowdHuman** benchmark (`dataset/data.yaml`: 3,496 train images, 874 val images, 99,481 full-body person annotations) using `train_crowdhuman_yolo26.py` with anti-overfitting regularization (Early Stopping, Dropout `0.15`, Weight Decay `0.001`, Cosine LR, `freeze=10`).
+41 automated tests cover the alert logic, analytics, and API surface:
 
 ```bash
-# Train YOLO26m on CrowdHuman
-uv run python train_crowdhuman_yolo26.py --epochs 50 --batch 12 --workers 4 --freeze 10
-
-# Evaluate trained model vs baseline
-uv run python evaluate_crowd_metrics.py --baseline yolo26m.pt --model runs/detect/yolo26m_crowdhuman/weights/best.pt
+uv run pytest
 ```
 
-### Benchmark Results (RTX 4050 GPU, 150 Validation Images)
+## Team
 
-| Metric | Stock YOLO26m | CrowdHuman YOLO26m (50ep) | Improvement |
-| :--- | :--- | :--- | :--- |
-| **Count R2 Score** | -0.0710 | **0.6246** | **+0.6956** |
-| **Count RMSE (people)** | 23.08 | **13.67** | **-40.8% error** |
-| **Count MAE (people)** | 9.59 | **5.27** | **-45.0% error** |
-| **Detection mAP@0.50** | 53.67% | **87.28%** | **+33.61%** |
-| **Detection mAP@0.50:0.95** | 28.18% | **57.17%** | **+28.99%** |
-| **Detection Precision** | 64.88% | **87.87%** | **+22.99%** |
-| **Detection Recall** | 50.03% | **78.44%** | **+28.41%** |
+- Parth     - Team Leader
+- Dhruv     - Team member
+- Pranshvi  - Team member
+- Het       - Team member
+ 
+## Acknowledgements
 
----
-
-## API Reference
-
-| Endpoint | Method | Description |
-| :--- | :--- | :--- |
-| `/` | `GET` | Main Dashboard |
-| `/live_preview` | `GET` | Live Surveillance Preview with heatmap, grid zoom, and alerts |
-| `/video_studio` | `GET` | Video Processing Studio with batch progress and H.264 player |
-| `/analytics` | `GET` | Crowd Safety Analytics dashboard with Chart.js |
-| `/video_feed` | `GET` | Real-time MJPEG stream for Live Preview |
-| `/camera_stats` | `GET` | Current headcount, density level, threshold, and alert status |
-| `/toggle_heatmap` | `GET` / `POST` | Toggle Gaussian thermal heatmap overlay |
-| `/set_zoom` | `GET` | Select a 6x6 grid cell for magnification |
-| `/zoom_feed` | `GET` | MJPEG stream of the magnified grid cell |
-| `/upload` | `POST` | Upload video file (`.mp4`, `.avi`, `.mov`, `.mkv`, max 250 MB) |
-| `/video_processing_feed` | `GET` | Real-time MJPEG stream during batch video processing |
-| `/api/processing_status` | `GET` | Batch progress (`current_frame`, `total_frames`, `percent`, `fps`, `eta`) |
-| `/api/processed_videos` | `GET` | List stored H.264 processed videos |
-| `/processed/{filename}` | `GET` | Stream or download processed H.264 video |
-| `/api/analytics/summary` | `GET` | Live and historical crowd safety summary |
-| `/api/analytics/trends` | `GET` | Historical crowd density time series |
-| `/api/export/csv` | `GET` | Export `incidents` or `trends` as RFC 4180 CSV |
-| `/api/incidents` | `GET` | List logged security incidents and snapshot URLs |
-| `/api/incidents/simulate` | `POST` | Trigger a simulated safety incident drill |
-| `/api/incidents/{id}/acknowledge` | `POST` | Acknowledge a security incident |
-| `/api/snapshots/{filename}` | `GET` | Retrieve an incident snapshot image |
-| `/api/settings` | `GET` | Get current threshold, resolution, and webhook settings |
-| `/api/settings/threshold` | `POST` | Update live crowd capacity threshold |
-| `/api/settings/imgsz` | `POST` | Switch inference resolution (`640` or `1024`) |
-| `/api/settings/webhook` | `POST` | Configure external incident webhook URL (SSRF-validated) |
-| `/api/aws/status` | `GET` | Check active AWS integration status (`s3`, `sns`, `bedrock`) |
-| `/api/aws/summary` | `POST` | Generate plain-language incident summary via Amazon Bedrock |
-| `/ws/events` | `WebSocket` | Real-time telemetry and alert push |
-| `/api/events/stream` | `GET` | Server-Sent Events (SSE) fallback stream |
-
----
-
-## Security & Hardening
-
-- **Upload Protection:** Enforces `.mp4`, `.avi`, `.mov`, `.mkv` extension whitelist, 1 MB chunked streaming, 250 MB size limit, filename sanitization, and `409 Conflict` concurrency locking.
-- **SSRF Protection:** Webhook URLs are validated to block loopback (`127.0.0.0/8`, `::1`), private RFC1918 subnets, and cloud metadata endpoints (`169.254.169.254`).
-- **Path Traversal Defense:** Strict directory containment on `/api/snapshots/{filename}` and `/processed/{filename}`.
-- **CORS Hardening:** `allow_credentials=False` to prevent cross-origin credential leakage.
-
----
-
-## Running Tests
-
-```bash
-uv run pytest tests/ -v
-```
+Inspired by existing open-source crowd-management approaches; the implementation
+in this repository was built by our team during Winter Hacks. Model training
+used the [CrowdHuman](https://www.crowdhuman.org/) dataset.
