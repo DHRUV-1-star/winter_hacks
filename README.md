@@ -50,8 +50,8 @@ The Crowd Management System (CMS) monitors crowd density in public spaces and ev
 
 ### 1. Clone the Repository
 ```bash
-git clone https://github.com/vik05h/crowd-management-system.git
-cd crowd-management-system
+git clone https://github.com/DHRUV-1-star/winter_hacks.git
+cd winter_hacks
 ```
 
 ### 2. Install Dependencies
