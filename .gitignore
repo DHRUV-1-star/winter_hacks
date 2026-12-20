@@ -12,6 +12,7 @@ build/
 # Environment & Secrets
 .env
 .env.*
+!.env.example
 
 # Large AI Model Weights, Datasets & Training Runs
 *.pt
